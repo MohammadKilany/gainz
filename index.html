@@ -55,6 +55,11 @@
   .stats small { font-size: 15px; color: var(--faint); }
   .plan button { display: flex; width: 100%; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--soft); font-size: 15px; }
   .plan button:last-child { border: 0; } .plan button span { color: var(--muted); } .plan button .l { color: var(--ink); }
+  .plangrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .plangrid button { position: relative; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+  .plangrid b { display: block; font: 400 24px/1.1 var(--serif); }
+  .plangrid span { font-size: 13px; color: var(--muted); }
+  .plangrid em { position: absolute; top: 12px; right: 12px; font-style: normal; font-size: 11px; background: var(--ink); color: var(--on-ink); padding: 2px 8px; border-radius: 99px; }
   .homebtn { font-size: 15px; color: var(--ink); padding: 6px 0; }
   .week { display: flex; gap: 6px; margin-top: 18px; }
   .week span { flex: 1; text-align: center; font-size: 12px; padding: 8px 0; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); background: var(--card); }
@@ -280,6 +285,9 @@ function homeScreen() {
     ${train ? "" : `<p class="muted">${t.kind === "rest" ? "Muscles grow while you rest. Eat well and sleep." : "Nice work. Recover well."}</p>
       <button class="link" id="trainAnyway">Train ${esc(after)} anyway</button>`}
     <div class="stats"><div><span>This week</span><b>${thisWeek} <small>/ 4</small></b></div><div><span>This month</span><b>${thisMonth}</b></div></div>
+    <div class="sec">Your plan</div>
+    <div class="plangrid">${PLAN.map((p, i) => `<button data-plan="${i}"><b>${p.name}</b><span>${p.slots.length} exercises</span>${i === S.next ? "<em>Next</em>" : ""}</button>`).join("")}</div>
+    <p class="muted" style="margin-top:8px">Push · Pull · rest · Legs · Arms · rest · rest</p>
     <div class="sec">Recent workouts</div>
     ${recent.length ? `<div class="plan">${recent.map((x, i) => `<button data-sess="${S.sessions.length - 1 - i}"><span class="l">${esc(dayName(x.day))}</span><span>${fmtDay(x.date)} ›</span></button>`).join("")}</div>`
       : '<p class="muted">Your finished workouts show up here.</p>'}
@@ -375,6 +383,7 @@ $("#nextBtn").addEventListener("click", () => {
 document.addEventListener("click", (e) => {
   if (e.target.id === "trainAnyway") { override = true; mode = "workout"; view = S.next; render(); }
   if (e.target.id === "homeBtn") { mode = "home"; render(); scrollTo({ top: 0 }); }
+  const pb = e.target.closest("[data-plan]"); if (pb && !e.target.closest(".sheet")) planSheet(+pb.dataset.plan);
   const sb = e.target.closest("[data-sess]"); if (sb) sessionSheet(+sb.dataset.sess);
   if (e.target.id === "otherDay") {
     openSheet(`<h2>Pick a workout</h2><p style="color:var(--muted);margin:0 0 14px">Your plan's order stays the same after this.</p>
@@ -475,7 +484,28 @@ let ty = null;
 $("#sheet").addEventListener("touchstart", (e) => { ty = $("#sheet").scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
 $("#sheet").addEventListener("touchend", (e) => { if (ty !== null && e.changedTouches[0].clientY - ty > 90) closeSheet(); ty = null; });
 
-function swapSheet(slot) {
+function planSheet(i) {
+  const p = PLAN[i];
+  const pv = PLAN[(i + PLAN.length - 1) % PLAN.length], rd = REST_AFTER[pv.id];
+  const prev = pv.name + (rd ? ` and ${rd} rest day${rd > 1 ? "s" : ""}` : "");
+  openSheet(`<h2>${p.name} day</h2>
+    <p class="muted" style="margin:0 0 14px">${i === S.next ? "Next in your plan" : "Comes after " + prev}. Tap an exercise to swap it.</p>
+    ${p.slots.map((sl, k) => {
+      const o = current(sl), last = lastFor(o.key);
+      const lastTxt = last ? ` · last ${fmtW(Math.max(...last.sets.map((x) => x.w)))} kg` : "";
+      return `<div class="opt"><div class="th">${o.img ? `<img src="${imgFor(o)}" alt="" onerror="this.remove()">` : ""}</div>
+        <button class="on" data-pslot="${k}">${esc(o.name)}<small>${sl.sets} × ${sl.reps[0]}–${sl.reps[1]}${lastTxt}${sl.note ? " · " + esc(sl.note) : ""}</small></button>
+        <button class="hide" data-pslot="${k}">Swap</button></div>`;
+    }).join("")}
+    <button class="btn" id="startPlan" style="width:100%;margin-top:10px;height:50px">Start ${p.name} now</button>`);
+  $("#sheet").onclick = (e) => {
+    const b = e.target.closest("[data-pslot]");
+    if (b) { swapSheet(p.slots[+b.dataset.pslot], () => planSheet(i)); return; }
+    if (e.target.id === "startPlan") { view = i; override = true; mode = "workout"; closeSheet(); render(); scrollTo({ top: 0 }); }
+  };
+}
+
+function swapSheet(slot, back) {
   const cur = current(slot);
   const opts = allOpts(slot);
   const vis = opts.filter((o) => !S.hidden[o.key]);
@@ -492,7 +522,7 @@ function swapSheet(slot) {
     ${hid.length ? `<h3>Not at my gym</h3>${hid.map((o) => row(o, true)).join("")}` : ""}`);
   $("#sheet").onclick = (e) => {
     const t = e.target.closest("[data-pick],[data-hide],[data-show],#customAdd"); if (!t) return;
-    if (t.dataset.pick) { S.choice[slot.id] = t.dataset.pick; save(); closeSheet(); render(); return; }
+    if (t.dataset.pick) { S.choice[slot.id] = t.dataset.pick; save(); render(); back ? back() : closeSheet(); return; }
     if (t.dataset.hide) {
       if (vis.length <= 1) { toast("Keep at least one option"); return; }
       S.hidden[t.dataset.hide] = true;
@@ -501,9 +531,9 @@ function swapSheet(slot) {
       const name = $("#customName").value.trim(); if (!name) { $("#customName").focus(); return; }
       const key = "custom-" + Date.now().toString(36);
       (S.custom[slot.id] = S.custom[slot.id] || []).push({ key, name, custom: true });
-      S.choice[slot.id] = key; save(); closeSheet(); render(); return;
+      S.choice[slot.id] = key; save(); render(); back ? back() : closeSheet(); return;
     }
-    save(); render(); swapSheet(slot);
+    save(); render(); swapSheet(slot, back);
   };
 }
 
