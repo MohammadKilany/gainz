@@ -125,9 +125,28 @@
   .empty { color: var(--muted); font-size: 14px; padding: 12px 0; }
   .toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 14px); transform: translate(-50%, -140%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; transition: transform .3s; z-index: 20; white-space: nowrap; }
   .toast.show { transform: translate(-50%, 0); }
+  /* ---------- start-up animation ---------- */
+  #splash { position: fixed; inset: 0; z-index: 50; background: var(--paper); display: grid; place-items: center; animation: splashOut .5s cubic-bezier(.7,0,.3,1) 1.35s forwards; }
+  #splash .mark { display: flex; flex-direction: column; align-items: center; }
+  #splash .g { font: 400 112px/1 var(--serif); color: var(--ink); opacity: 0; transform: translateY(10px) scale(.96); animation: gIn .55s cubic-bezier(.2,.8,.2,1) .05s forwards; }
+  #splash .bar { width: 74px; height: 5px; border-radius: 3px; background: var(--ink); margin-top: 26px; transform: scaleX(0); animation: barIn .45s cubic-bezier(.6,0,.2,1) .35s forwards; }
+  #splash .word { display: flex; margin-top: 22px; font: 400 22px/1 var(--serif); letter-spacing: 3px; color: var(--ink); }
+  #splash .word span { opacity: 0; transform: translateY(8px); animation: letterIn .4s cubic-bezier(.2,.8,.2,1) forwards; }
+  @keyframes gIn { to { opacity: 1; transform: none; } }
+  @keyframes barIn { to { transform: scaleX(1); } }
+  @keyframes letterIn { to { opacity: 1; transform: none; } }
+  @keyframes splashOut { to { transform: translateY(-100%); } }
+  #splash.skip { animation: splashFade .2s forwards; }
+  @keyframes splashFade { to { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    #splash, #splash * { animation-duration: .01s !important; animation-delay: 0s !important; }
+    #splash { animation: splashFade .3s .6s forwards !important; }
+  }
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="mark"><div class="g">g</div><div class="bar"></div>
+  <div class="word"><span style="animation-delay:0.55s">g</span><span style="animation-delay:0.61s">a</span><span style="animation-delay:0.67s">i</span><span style="animation-delay:0.73s">n</span><span style="animation-delay:0.79s">z</span></div></div></div>
 <main>
   <header>
     <div class="top">
@@ -553,6 +572,11 @@ let tt;
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 2200); }
 
 render();
+{ // start-up animation: remove when done, tap to skip
+  const sp = $("#splash");
+  sp.addEventListener("animationend", (e) => { if (e.target === sp) sp.remove(); });
+  sp.addEventListener("click", () => sp.classList.add("skip"));
+}
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 </script>
 </body>
