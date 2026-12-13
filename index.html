@@ -76,6 +76,8 @@
   .chips { display: flex; gap: 6px; margin: 8px 2px 4px; }
   .chip { font-size: 13px; padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--paper); display: inline-flex; gap: 5px; align-items: center; }
   .chip svg { width: 13px; height: 13px; }
+  .mus { font-size: 13px; color: var(--muted); margin: 4px 2px 0; }
+  .mus b { color: var(--ink); font-weight: 600; }
   .meta { font-size: 13px; color: var(--muted); margin: 6px 2px 8px; }
   .meta .up { color: var(--good); font-weight: 600; }
   .note { font-size: 13px; color: var(--muted); font-style: italic; margin: 0 2px 8px; }
@@ -229,6 +231,14 @@ function draftSets(dayId, slot, key) {
 }
 const fmtW = (w) => (Math.round(w * 100) / 100).toString();
 const imgFor = (o) => (o.img ? `img/${o.key}.jpg` : null);
+// muscles an exercise works: main ones bold, helpers after "also"
+function musText(o, plain) {
+  const m = (typeof MUSCLES !== "undefined" && MUSCLES[o.key]) || null;
+  if (!m) return "";
+  const [main, also] = m;
+  if (plain) return main.join(", ");
+  return `<b>${main.map(esc).join(", ")}</b>${also.length ? ` · also ${also.map((x) => esc(x.toLowerCase())).join(", ")}` : ""}`;
+}
 
 /* ---------- today: the app decides ---------- */
 // Plan order: Push, Pull, rest, Legs, Arms, rest, rest. Missed days never skip a workout.
@@ -349,6 +359,7 @@ function card(d, slot) {
   return `<article class="ex" data-slot="${slot.id}" data-key="${esc(o.key)}">
     <button class="pic" data-act="how"><div class="ph">${esc(o.name)}</div>${pic}${HOWTO[o.key] ? '<span class="how">How to</span>' : ""}</button>
     <div class="exhead"><div class="nm">${esc(o.name)}</div><div class="tgt">${slot.sets} × ${lo === hi ? lo : lo + "–" + hi}</div></div>
+    ${musText(o) ? `<div class="mus">${musText(o)}</div>` : ""}
     <div class="chips">
       <button class="chip" data-act="swap">${ICON.swap}Swap</button>
       <button class="chip" data-act="hist">${ICON.chart}Progress</button>
@@ -494,7 +505,7 @@ function planSheet(i) {
       const o = current(sl), last = lastFor(o.key);
       const lastTxt = last ? ` · last ${fmtW(Math.max(...last.sets.map((x) => x.w)))} kg` : "";
       return `<div class="opt"><div class="th">${o.img ? `<img src="${imgFor(o)}" alt="" onerror="this.remove()">` : ""}</div>
-        <button class="on" data-pslot="${k}">${esc(o.name)}<small>${sl.sets} × ${sl.reps[0]}–${sl.reps[1]}${lastTxt}${sl.note ? " · " + esc(sl.note) : ""}</small></button>
+        <button class="on" data-pslot="${k}">${esc(o.name)}<small>${sl.sets} × ${sl.reps[0]}–${sl.reps[1]}${musText(o, true) ? " · " + musText(o, true) : ""}${lastTxt}</small></button>
         <button class="hide" data-pslot="${k}">Swap</button></div>`;
     }).join("")}
     <button class="btn" id="startPlan" style="width:100%;margin-top:10px;height:50px">Start ${p.name} now</button>`);
@@ -512,7 +523,7 @@ function swapSheet(slot, back) {
   const hid = opts.filter((o) => S.hidden[o.key]);
   const row = (o, hidden) => `<div class="opt ${o.key === cur.key && !hidden ? "cur" : ""}">
       <div class="th">${o.img ? `<img src="${imgFor(o)}" alt="" onerror="this.remove()">` : ""}</div>
-      <button class="on" data-pick="${esc(o.key)}" ${hidden ? "disabled" : ""}>${esc(o.name)}${o.key === cur.key && !hidden ? "<small>Current choice</small>" : o.custom ? "<small>Added by you</small>" : ""}</button>
+      <button class="on" data-pick="${esc(o.key)}" ${hidden ? "disabled" : ""}>${esc(o.name)}<small>${o.key === cur.key && !hidden ? "Current choice · " : o.custom ? "Added by you" : ""}${musText(o, true)}</small></button>
       <button class="hide" data-${hidden ? "show" : "hide"}="${esc(o.key)}">${hidden ? "Bring back" : "Not at my gym"}</button>
     </div>`;
   openSheet(`<h2>Swap exercise</h2><p style="color:var(--muted);margin:0 0 14px">Your choice sticks for next time.</p>
@@ -541,6 +552,7 @@ function howSheet(o) {
   const steps = HOWTO[o.key];
   openSheet(`<div class="pic" style="margin-bottom:14px"><div class="ph">${esc(o.name)}</div>${o.img ? `<img src="${imgFor(o)}" alt="" onerror="this.remove()">` : ""}</div>
     <h2>${esc(o.name)}</h2>
+    ${musText(o) ? `<p class="mus" style="margin:2px 0 6px">${musText(o)}</p>` : ""}
     ${steps ? `<ol>${steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>` : '<p class="empty">No how-to steps for this one yet.</p>'}`);
   $("#sheet").onclick = null;
 }
@@ -615,7 +627,7 @@ render();
 /* ---------- updates ---------- */
 // Home-screen apps on iPhone resume instead of reloading, so check for a new version
 // whenever the app is opened or brought back, and reload if there is one.
-const APP_VERSION = "7";
+const APP_VERSION = "8";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then((r) => (swReg = r));
 async function checkForUpdate() {
