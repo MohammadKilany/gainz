@@ -1,5 +1,5 @@
 // Network first for the app itself (so updates show up), cache first for drawings.
-const CACHE = "gainz-v2";
+const CACHE = "gainz-v3";
 const SHELL = ["./", "index.html", "data.js", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-512.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
