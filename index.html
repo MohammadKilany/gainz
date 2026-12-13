@@ -612,7 +612,24 @@ render();
   sp.addEventListener("animationend", (e) => { if (e.target === sp) sp.remove(); });
   sp.addEventListener("click", () => sp.classList.add("skip"));
 }
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+/* ---------- updates ---------- */
+// Home-screen apps on iPhone resume instead of reloading, so check for a new version
+// whenever the app is opened or brought back, and reload if there is one.
+const APP_VERSION = "7";
+let swReg = null;
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then((r) => (swReg = r));
+async function checkForUpdate() {
+  try {
+    const v = (await (await fetch("version.txt?t=" + Date.now(), { cache: "no-store" })).text()).trim();
+    if (v && v !== APP_VERSION && sessionStorage.getItem("gainz.reloadedFor") !== v) {
+      sessionStorage.setItem("gainz.reloadedFor", v);   // never loop
+      if (swReg) await swReg.update().catch(() => {});
+      location.reload();
+    }
+  } catch { /* offline: keep using this version */ }
+}
+checkForUpdate();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkForUpdate(); });
 </script>
 </body>
 </html>
