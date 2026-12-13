@@ -123,16 +123,20 @@
   .hist td:last-child { text-align: right; color: var(--muted); }
   .chart { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
   .empty { color: var(--muted); font-size: 14px; padding: 12px 0; }
-  .toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 14px); transform: translate(-50%, -140%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; transition: transform .3s; z-index: 20; white-space: nowrap; }
-  .toast.show { transform: translate(-50%, 0); }
+  .toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 14px); transform: translate(-50%, calc(-100% - 80px)); visibility: hidden; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; transition: transform .3s, visibility 0s .3s; z-index: 20; white-space: nowrap; }
+  .toast.show { transform: translate(-50%, 0); visibility: visible; transition: transform .3s; }
   /* ---------- start-up animation ---------- */
-  #splash { position: fixed; inset: 0; z-index: 50; background: var(--paper); display: grid; place-items: center; animation: splashOut .5s cubic-bezier(.7,0,.3,1) 1.35s forwards; }
+  #splash { position: fixed; inset: 0; z-index: 50; background: var(--paper); display: grid; place-items: center; animation: splashOut .5s cubic-bezier(.7,0,.3,1) 1.75s forwards; }
   #splash .mark { display: flex; flex-direction: column; align-items: center; }
-  #splash .g { font: 400 112px/1 var(--serif); color: var(--ink); opacity: 0; transform: translateY(10px) scale(.96); animation: gIn .55s cubic-bezier(.2,.8,.2,1) .05s forwards; }
-  #splash .bar { width: 74px; height: 5px; border-radius: 3px; background: var(--ink); margin-top: 26px; transform: scaleX(0); animation: barIn .45s cubic-bezier(.6,0,.2,1) .35s forwards; }
-  #splash .word { display: flex; margin-top: 22px; font: 400 22px/1 var(--serif); letter-spacing: 3px; color: var(--ink); }
+  #splash svg { width: 168px; height: 68px; overflow: visible; animation: lift .5s cubic-bezier(.4,0,.2,1) .78s; }
+  #splash svg rect { fill: var(--ink); }
+  #splash .h { transform-box: fill-box; transform-origin: center; transform: scaleX(0); animation: barIn .35s cubic-bezier(.6,0,.2,1) .05s forwards; }
+  #splash .pl { opacity: 0; transform: translateX(-34px); animation: plateIn .32s cubic-bezier(.2,.8,.2,1) forwards; }
+  #splash .pr { opacity: 0; transform: translateX(34px); animation: plateIn .32s cubic-bezier(.2,.8,.2,1) forwards; }
+  @keyframes plateIn { to { opacity: 1; transform: none; } }
+  @keyframes lift { 50% { transform: translateY(-14px); } }
+  #splash .word { display: flex; margin-top: 26px; font: 400 22px/1 var(--serif); letter-spacing: 3px; color: var(--ink); }
   #splash .word span { opacity: 0; transform: translateY(8px); animation: letterIn .4s cubic-bezier(.2,.8,.2,1) forwards; }
-  @keyframes gIn { to { opacity: 1; transform: none; } }
   @keyframes barIn { to { transform: scaleX(1); } }
   @keyframes letterIn { to { opacity: 1; transform: none; } }
   @keyframes splashOut { to { transform: translateY(-100%); } }
@@ -145,8 +149,8 @@
 </style>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><div class="mark"><div class="g">g</div><div class="bar"></div>
-  <div class="word"><span style="animation-delay:0.55s">g</span><span style="animation-delay:0.61s">a</span><span style="animation-delay:0.67s">i</span><span style="animation-delay:0.73s">n</span><span style="animation-delay:0.79s">z</span></div></div></div>
+<div id="splash" aria-hidden="true"><div class="mark"><svg viewBox="0 0 200 80" role="img" aria-label="Dumbbell"><rect class="h" x="40" y="36" width="120" height="8" rx="4"/><rect class="pl" style="animation-delay:0.25s" x="46" y="12" width="15" height="56" rx="5"/><rect class="pr" style="animation-delay:0.25s" x="139" y="12" width="15" height="56" rx="5"/><rect class="pl" style="animation-delay:0.38s" x="29" y="21" width="13" height="38" rx="4"/><rect class="pr" style="animation-delay:0.38s" x="158" y="21" width="13" height="38" rx="4"/><rect class="pl" style="animation-delay:0.5s" x="20" y="34" width="9" height="12" rx="3"/><rect class="pr" style="animation-delay:0.5s" x="171" y="34" width="9" height="12" rx="3"/></svg>
+  <div class="word"><span style="animation-delay:0.95s">g</span><span style="animation-delay:1.01s">a</span><span style="animation-delay:1.07s">i</span><span style="animation-delay:1.13s">n</span><span style="animation-delay:1.19s">z</span></div></div></div>
 <main>
   <header>
     <div class="top">
