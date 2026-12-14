@@ -66,10 +66,6 @@
   .week .now { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
 
   .ex { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px; margin-bottom: 14px; }
-  .pic { width: 100%; aspect-ratio: 4/3; border-radius: 12px; background: var(--soft); overflow: hidden; display: block; position: relative; }
-  .pic img { width: 100%; height: 100%; object-fit: cover; display: block; filter: invert(1) sepia(.15); mix-blend-mode: screen; }
-  .pic .ph { position: absolute; inset: 0; display: grid; place-items: center; color: var(--faint); font-family: var(--serif); font-size: 15px; padding: 20px; text-align: center; }
-  .pic .how { position: absolute; right: 8px; bottom: 8px; background: rgba(28,26,24,.9); border: 1px solid var(--line); font-size: 12px; padding: 3px 9px; border-radius: 99px; }
   .exhead { display: flex; align-items: flex-start; gap: 8px; margin: 12px 2px 2px; }
   .exhead .nm { flex: 1; font-weight: 600; font-size: 16px; }
   .exhead .tgt { color: var(--muted); font-size: 14px; white-space: nowrap; padding-top: 1px; }
@@ -115,10 +111,8 @@
   .sheet h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .7px; color: var(--muted); margin: 22px 0 8px; font-weight: 600; }
   .sheet p, .sheet li { font-size: 15px; }
   .sheet ol { padding-left: 20px; margin: 8px 0; } .sheet ol li { margin-bottom: 8px; }
-  .opt { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); margin-bottom: 8px; }
+  .opt { display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); margin-bottom: 8px; }
   .opt.cur { border-color: var(--ink); }
-  .opt .th { width: 64px; height: 48px; border-radius: 9px; background: var(--soft); overflow: hidden; flex: none; }
-  .opt .th img { width: 100%; height: 100%; object-fit: cover; filter: invert(1) sepia(.15); mix-blend-mode: screen; }
   .opt .on { flex: 1; text-align: left; font-size: 15px; }
   .opt .on small { display: block; color: var(--muted); font-size: 12px; }
   .opt .hide { font-size: 12px; color: var(--muted); padding: 6px 8px; }
@@ -197,6 +191,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ICON = {
   swap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>',
+  how: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>',
   chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M5 15l4-5 4 3 6-7"/></svg>',
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
 };
@@ -230,7 +225,6 @@ function draftSets(dayId, slot, key) {
   return d.sets[key];
 }
 const fmtW = (w) => (Math.round(w * 100) / 100).toString();
-const imgFor = (o) => (o.img ? `img/${o.key}.jpg` : null);
 // muscles an exercise works: main ones bold, helpers after "also"
 function musText(o, plain) {
   const m = (typeof MUSCLES !== "undefined" && MUSCLES[o.key]) || null;
@@ -355,14 +349,13 @@ function card(d, slot) {
     if (levelUp) meta += ` <span class="up">· You hit ${hi} on every set. Go heavier</span>`;
   }
   // suggestion shown as placeholder: last time's set, or +2.5 kg and the bottom of the range when it's time to level up
-  const pic = o.img ? `<img src="${imgFor(o)}" alt="${esc(o.name)}" loading="lazy" onerror="this.remove()">` : "";
   return `<article class="ex" data-slot="${slot.id}" data-key="${esc(o.key)}">
-    <button class="pic" data-act="how"><div class="ph">${esc(o.name)}</div>${pic}${HOWTO[o.key] ? '<span class="how">How to</span>' : ""}</button>
     <div class="exhead"><div class="nm">${esc(o.name)}</div><div class="tgt">${slot.sets} × ${lo === hi ? lo : lo + "–" + hi}</div></div>
     ${musText(o) ? `<div class="mus">${musText(o)}</div>` : ""}
     <div class="chips">
       <button class="chip" data-act="swap">${ICON.swap}Swap</button>
       <button class="chip" data-act="hist">${ICON.chart}Progress</button>
+      ${HOWTO[o.key] ? `<button class="chip" data-act="how">${ICON.how}How to</button>` : ""}
     </div>
     <div class="meta">${meta}</div>
     ${slot.note ? `<div class="note">${esc(slot.note)}</div>` : ""}
@@ -504,7 +497,7 @@ function planSheet(i) {
     ${p.slots.map((sl, k) => {
       const o = current(sl), last = lastFor(o.key);
       const lastTxt = last ? ` · last ${fmtW(Math.max(...last.sets.map((x) => x.w)))} kg` : "";
-      return `<div class="opt"><div class="th">${o.img ? `<img src="${imgFor(o)}" alt="" onerror="this.remove()">` : ""}</div>
+      return `<div class="opt">
         <button class="on" data-pslot="${k}">${esc(o.name)}<small>${sl.sets} × ${sl.reps[0]}–${sl.reps[1]}${musText(o, true) ? " · " + musText(o, true) : ""}${lastTxt}</small></button>
         <button class="hide" data-pslot="${k}">Swap</button></div>`;
     }).join("")}
@@ -522,7 +515,6 @@ function swapSheet(slot, back) {
   const vis = opts.filter((o) => !S.hidden[o.key]);
   const hid = opts.filter((o) => S.hidden[o.key]);
   const row = (o, hidden) => `<div class="opt ${o.key === cur.key && !hidden ? "cur" : ""}">
-      <div class="th">${o.img ? `<img src="${imgFor(o)}" alt="" onerror="this.remove()">` : ""}</div>
       <button class="on" data-pick="${esc(o.key)}" ${hidden ? "disabled" : ""}>${esc(o.name)}<small>${o.key === cur.key && !hidden ? "Current choice · " : o.custom ? "Added by you" : ""}${musText(o, true)}</small></button>
       <button class="hide" data-${hidden ? "show" : "hide"}="${esc(o.key)}">${hidden ? "Bring back" : "Not at my gym"}</button>
     </div>`;
@@ -550,8 +542,7 @@ function swapSheet(slot, back) {
 
 function howSheet(o) {
   const steps = HOWTO[o.key];
-  openSheet(`<div class="pic" style="margin-bottom:14px"><div class="ph">${esc(o.name)}</div>${o.img ? `<img src="${imgFor(o)}" alt="" onerror="this.remove()">` : ""}</div>
-    <h2>${esc(o.name)}</h2>
+  openSheet(`<h2>${esc(o.name)}</h2>
     ${musText(o) ? `<p class="mus" style="margin:2px 0 6px">${musText(o)}</p>` : ""}
     ${steps ? `<ol>${steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>` : '<p class="empty">No how-to steps for this one yet.</p>'}`);
   $("#sheet").onclick = null;
@@ -627,7 +618,7 @@ render();
 /* ---------- updates ---------- */
 // Home-screen apps on iPhone resume instead of reloading, so check for a new version
 // whenever the app is opened or brought back, and reload if there is one.
-const APP_VERSION = "14";
+const APP_VERSION = "15";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then((r) => (swReg = r));
 async function checkForUpdate() {
