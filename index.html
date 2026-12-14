@@ -627,7 +627,7 @@ render();
 /* ---------- updates ---------- */
 // Home-screen apps on iPhone resume instead of reloading, so check for a new version
 // whenever the app is opened or brought back, and reload if there is one.
-const APP_VERSION = "12";
+const APP_VERSION = "13";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then((r) => (swReg = r));
 async function checkForUpdate() {
